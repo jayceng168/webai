@@ -1,0 +1,46 @@
+{
+  "name": "detective-ai",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite\"",
+    "build": "tsc -b && vite build",
+    "start": "node dist-server/index.js",
+    "admin": "tsx server/admin.ts",
+    "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "npm run build && node --test tests/rankings.e2e.mjs tests/rankingsGrowth.e2e.mjs tests/challengeHistory.e2e.mjs tests/features.e2e.mjs tests/relay.e2e.mjs tests/progress.e2e.mjs",
+    "test:scoring": "tsx --test tests/scoring.test.ts",
+    "test:server": "tsx --test tests/server.integration.test.ts"
+  },
+  "dependencies": {
+    "@napi-rs/image": "^1.16.1",
+    "better-sqlite3": "^12.6.2",
+    "city-timezones": "^1.3.4",
+    "dotenv": "^16.4.7",
+    "exifr": "^7.1.3",
+    "express": "^5.1.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^0.545.0",
+    "multer": "^2.0.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^5.0.3",
+    "@types/leaflet": "^1.9.23",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^22.16.0",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "concurrently": "^9.2.0",
+    "playwright-core": "^1.55.0",
+    "tsx": "^4.20.3",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5"
+  }
+}

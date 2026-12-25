@@ -1,0 +1,300 @@
+.storage-usage,
+.location-tools,
+.model-controls,
+.score-breakdown,
+.gps-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.storage-usage {
+  margin-top: 7px;
+  gap: 6px 10px;
+}
+.storage-usage progress {
+  accent-color: var(--green);
+  width: 94px;
+  height: 9px;
+}
+.save-strip p strong {
+  color: #a64424;
+}
+.save-strip button.solid {
+  flex-shrink: 0;
+}
+.guest-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(20px, 4vw, 50px);
+}
+.guest-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 16px;
+  background: #f2f7ee;
+  border-radius: 12px;
+}
+.guest-panel p {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--muted);
+}
+.guest-steps { padding-right: min(3vw, 32px); }
+.guest-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 20px;
+  color: var(--green);
+}
+.guest-welcome .guest-buttons { justify-content: center; }
+.photo-means, .repeat-choices {
+  background: #f2f6ef;
+  border: 1px solid var(--line);
+  padding: 14px 18px;
+  border-radius: 12px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.repeat-choices label { margin: 10px 0 0; }
+.photo-means .scoring-guide-trigger,
+.consent > .scoring-guide-trigger,
+.address > .scoring-guide-trigger,
+.results > .scoring-guide-trigger { margin-top: 10px; align-self: flex-start; }
+.challenge-run { min-width: 0; overflow-wrap: anywhere; }
+.rank-scope .scoring-guide-trigger { margin-left: auto; }
+@media (max-width: 740px) {
+  .guest-panel { grid-template-columns: minmax(0,1fr); }
+  .guest-steps { padding: 0 4px 8px; }
+  .guest-welcome { padding: 18px 10px; }
+  .guest-welcome .guest-buttons { gap: 10px; }
+  .rank-scope .scoring-guide-trigger { margin-left: 0; }
+}
+.location-tools {
+  margin: 0 0 12px;
+  color: var(--green);
+}
+.location-tools > button,
+.model-controls button {
+  font-size: 13px;
+  gap: 5px;
+  min-height: 28px;
+}
+.location-tools > button svg {
+  width: 16px;
+  height: 16px;
+}
+.location-tools .lookup {
+  background: #e4efde;
+  padding: 3px 9px;
+  border-radius: 7px;
+}
+.gps-main {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  font-size: 14px;
+  margin: 1px 0 4px;
+  gap: 2px 9px;
+  overflow-wrap: anywhere;
+}
+.gps-main[data-location-source="photo"] b {
+  color: var(--green);
+}
+.gps-main[data-location-source="map"] b {
+  color: #8b5a2b;
+}
+dialog.point-dialog {
+  width: min(600px, 94vw);
+  padding: clamp(16px, 4vw, 26px);
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.point-dialog .subtle {
+  display: block;
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+.point-dialog p {
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.map-pending,
+.dialog-point {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 9px;
+  margin: 10px 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.map-pending {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fbf3e4;
+  color: #6d4a16;
+}
+.dialog-point b {
+  color: var(--green);
+}
+.point-dialog [role="alert"] {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fbede4;
+  color: #8c3d26;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.point-dialog .map-consent,
+.address-preview {
+  background: #f0f5eb;
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin: 14px 0;
+}
+.map-consent p:first-child {
+  margin-top: 0;
+}
+.point-map {
+  height: clamp(196px, 33dvh, 350px);
+  margin: 12px 0 4px;
+  isolation: isolate;
+  border-radius: 10px;
+  cursor: crosshair;
+}
+.point-map .point-pin {
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #cb512e;
+  box-shadow: 0 1px 6px #232e29;
+}
+.osm-credit {
+  display: block;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+.osm-credit a {
+  font: inherit;
+  display: inline;
+  color: var(--green);
+  text-decoration: underline;
+}
+.result-relay {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.failed .result-relay {
+  color: #8a5a47;
+}
+.score-breakdown {
+  padding: 8px 0;
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.score-breakdown strong {
+  color: var(--green);
+  font-size: 13px;
+}
+.model-controls {
+  margin-top: 9px;
+  gap: 5px 14px;
+  color: var(--green);
+}
+.model .model-controls small {
+  margin: 0;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.model-controls svg,
+.prompt-preview svg {
+  width: 16px;
+  height: 16px;
+}
+.model-controls button[aria-expanded="true"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.model-evidence,
+.lookup-panel,
+.prompt-preview pre {
+  overflow-wrap: anywhere;
+  background: #f2f6ef;
+  border-radius: 10px;
+  margin-top: 10px;
+  padding: 12px 15px;
+  font-size: 13px;
+}
+.model-evidence {
+  display: block;
+}
+.lookup-panel label {
+  display: block;
+  margin: 10px 0;
+}
+.lookup-panel select {
+  margin-top: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.prompt-preview {
+  margin: -7px 0 13px;
+  font-size: 13px;
+}
+.prompt-preview p {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.prompt-preview pre {
+  white-space: pre-wrap;
+  line-height: 1.55;
+  max-height: 240px;
+  overflow-y: auto;
+}
+@media (max-width: 540px) {
+  .model > .model-controls small {
+    flex-basis: 100%;
+  }
+  .location-tools {
+    gap: 6px 10px;
+  }
+  .location-tools > button,
+  .model-controls button {
+    min-height: 34px;
+  }
+  .location-tools > button.subtle {
+    margin-left: auto;
+  }
+  .gps-main span {
+    font-size: 13px;
+  }
+  .map-pending,
+  .dialog-point {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* Owner-only automatic score summary: one line per model, readable at a glance. */
+.my-scores-summary {
+  display: block;
+}
+.my-score-summary {
+  display: block;
+  margin-top: 4px;
+  color: var(--green);
+}

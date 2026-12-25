@@ -1,0 +1,437 @@
+/* Scoped styles for ModelFields. Every selector is namespaced with model-. */
+.models > .head {
+  margin-bottom: 12px;
+}
+
+.model-selection-note {
+  margin: -4px 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.model-field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 20px;
+  min-width: 0;
+}
+
+.model-catalog-refresh {
+  height: 22px;
+  min-height: 22px;
+  margin: -1px 0;
+  padding: 0 6px;
+  border: 1px solid #cbd6ca;
+  border-radius: 6px;
+  background: #fffefa;
+  color: var(--green);
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 18px;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.model-catalog-refresh:hover:enabled {
+  background: #edf3eb;
+  color: var(--green);
+}
+
+.model-catalog-refresh svg {
+  width: 12px;
+  height: 12px;
+}
+
+.model-catalog-auto-error {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #ecc6b8;
+  border-radius: 8px;
+  background: #fcf1ec;
+  color: #9e3f23;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.model-catalog-auto-error button {
+  min-height: 24px;
+  padding: 1px 8px;
+  border: 1px solid #d9b2a2;
+  border-radius: 6px;
+  background: #fffefa;
+  color: #9e3f23;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.model-fields select,
+.model-fields input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 40px;
+  padding: 0 11px;
+  border-color: #d3d9ce;
+}
+
+.model-fields select:focus,
+.model-fields input:not([type="checkbox"]):focus {
+  border-color: #52886b;
+}
+
+.model-relay-help {
+  display: block;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  max-width: 60rem;
+  overflow-wrap: anywhere;
+}
+
+.model-relay-help + .model-relay-help {
+  margin-top: 4px;
+}
+
+.model-field-note {
+  margin: 26px 0 0;
+  min-height: 40px;
+  padding: 0;
+  align-content: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.model-fields-magpie.model-fields-dual-protocol > .model-field-rows > .model-field-row-main {
+  order: 0;
+}
+
+.model-fields-magpie.model-fields-dual-protocol > .model-field-rows > .model-field-row-credentials {
+  order: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.model-fields-magpie.model-fields-dual-protocol > .model-field-rows > .model-thinking-choice {
+  order: 2;
+}
+
+.model-fields-magpie.model-fields-dual-protocol .model-field-note {
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+.model-route-meta {
+  display: flex;
+  grid-column: 1 / -1;
+  order: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f4f7f1;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.model-route-meta > strong {
+  color: var(--green);
+  font-weight: 650;
+}
+
+.model-route-meta > span {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  padding: 1px 7px;
+  border: 1px solid #d7e1d5;
+  border-radius: 6px;
+  background: #fffefa;
+  color: #46574e;
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.model-route-meta > span:empty {
+  display: none;
+}
+
+.model-identity-status,
+.consent p.model-identity-status {
+  margin: 8px 0;
+  color: #8a5a16;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.model-receipt-row {
+  overflow-wrap: anywhere;
+}
+
+.model-advanced {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 9px;
+  background: #f8faf5;
+}
+
+.model-advanced > summary {
+  display: list-item;
+  cursor: pointer;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  line-height: 1.45;
+}
+
+.model-advanced[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.model-advanced-body {
+  padding: 0 12px 11px;
+}
+
+.model-advanced-hint {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.model-advanced .model-controls {
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.model-advanced .lookup-panel {
+  margin-top: 9px;
+  border: 1px solid #d7e1d5;
+}
+
+.model-advanced .lookup-panel p {
+  margin: 0 0 8px;
+  line-height: 1.6;
+}
+
+.model-catalog-result {
+  color: var(--green);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.model-returned-blocked {
+  color: #8a5a16;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.model-advanced button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.model-advanced .model-controls button:not(.subtle):not(.reset),
+.model-detect-toggle {
+  min-height: 32px;
+  padding: 5px 11px;
+  border: 1px solid #c9d4ca;
+  border-radius: 8px;
+  background: #fffefa;
+  color: var(--green);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.model-advanced .model-controls button:not(.subtle):not(.reset):hover:enabled,
+.model-detect-toggle:hover:enabled {
+  border-color: #9cb4a3;
+  background: #edf3eb;
+  color: var(--green);
+}
+
+.model-detect {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.model-detect-entry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.model-detect-entry > span {
+  overflow-wrap: anywhere;
+}
+
+.model-detect-toggle {
+  white-space: nowrap;
+}
+
+.model-detect-panel,
+.model-detect-result {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fafbf7;
+  overflow-wrap: anywhere;
+}
+
+.model-detect-panel p {
+  margin: 0 0 6px;
+}
+
+.model-detect-panel p[role="alert"] {
+  color: #a33a2a;
+}
+
+.model-detect-progress {
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+
+.model-detect-results {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.model-detect-row[data-ok="true"] strong {
+  color: var(--green);
+}
+
+.model-detect-row[data-ok="false"] strong {
+  color: #8a5a16;
+}
+
+.model-detect-reason {
+  color: #8a5a16;
+}
+
+.model-detect-status {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.model-detect-safety,
+.model-detect-caveat {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.model-thinking {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.model-thinking-choice {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(230px, 1.08fr) minmax(0, 1.92fr);
+  align-items: start;
+  gap: 10px 14px;
+  min-width: 0;
+}
+
+/* Non-relay fields are flattened into one grid: keep provider/model/key on
+   their original top row and let the thinking control follow below. */
+.model-fields:not(.model-fields-relay):not(.model-fields-dual-protocol) .model-thinking-choice {
+  order: 10;
+}
+
+.model-thinking-note {
+  margin: 26px 0 0;
+  min-height: 40px;
+  padding: 0;
+  align-content: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 800px) {
+  .model-field-note {
+    margin: 0;
+    min-height: 0;
+    padding-top: 0;
+  }
+
+  .model-thinking-choice {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .model-thinking-note {
+    margin: 0;
+    min-height: 0;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .model-fields select,
+  .model-fields input:not([type="checkbox"]) {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .model-route-meta {
+    padding: 6px 9px;
+    gap: 5px 6px;
+  }
+
+  .model-advanced > summary {
+    padding: 10px 12px;
+  }
+
+  .model-advanced .model-controls {
+    gap: 6px 10px;
+  }
+
+  .model-advanced .model-controls button,
+  .model-detect-toggle {
+    min-height: 36px;
+  }
+
+  .model-detect-entry {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .model-detect-panel,
+  .model-detect-result {
+    padding: 8px 10px;
+  }
+}

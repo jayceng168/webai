@@ -1,0 +1,24 @@
+node_modules/
+dist/
+dist-server/
+.env
+.env.local
+# Runtime database and backups: contains encrypted answers and answer keys; never commit.
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+*.tsbuildinfo
+
+# Local test artifacts, exported notes, and review material. Never commit.
+.tmp/
+logs/
+media/
+geoloc_sheets/
+.codex/
+
+# One-off scratch files, not part of the application.
+pelican-ride.html
+.osm
+osm.png
