@@ -16,10 +16,12 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PATCHER = path.join(HERE, "patch-codex-desktop.mjs");
 const HELPER = path.join(HERE, "auto-heal-restart.mjs");
+const SYNC = path.join(HERE, "sync-codex-desktop.mjs");
 const CODEX_HOME = process.env.CODEX_HOME || path.join(os.homedir(), ".codex");
 const BRIDGE_DIR = path.join(CODEX_HOME, "codex-multi-call-bridge");
 const STATE_PATH = path.join(BRIDGE_DIR, "auto-heal-state.json");
 const CLAIM_PATH = path.join(BRIDGE_DIR, "auto-heal.claim");
+const SYNC_CLAIM_PATH = path.join(BRIDGE_DIR, "auto-sync.claim");
 const LOG_PATH = path.join(BRIDGE_DIR, "auto-heal.log");
 const LOCK_PATH = path.join(BRIDGE_DIR, "auto-heal-watcher.lock");
 const CONFIG_PATH = path.join(CODEX_HOME, "config.toml");
@@ -86,6 +88,16 @@ function readPatcherStatus() {
   return JSON.parse(String(r.stdout || ""));
 }
 
+function readOfficialSyncStatus() {
+  const r = spawnSync(process.execPath, [SYNC, "--status"], {
+    encoding: "utf8",
+    timeout: 40000,
+    windowsHide: true,
+  });
+  if (r.status !== 0) throw new Error(`sync --status exited ${r.status}: ${String(r.stderr || r.error || "").slice(-500)}`);
+  return JSON.parse(String(r.stdout || ""));
+}
+
 function targetAppRunning(appDir) {
   try {
     const exe = path.join(appDir, "ChatGPT.exe").replace(/'/g, "''");
@@ -123,6 +135,45 @@ let stablePolls = 0;
 let lastTriggerAt = 0;
 let lastDisabledLogged = false;
 let lastErrorLogged = "";
+let lastSyncCheckAt = 0;
+let lastSyncTriggerAt = 0;
+let lastSyncErrorLogged = "";
+
+function maybeSyncOfficialUpdate(now) {
+  if (now - lastSyncCheckAt < 15000) return false;
+  lastSyncCheckAt = now;
+  try {
+    const s = readOfficialSyncStatus();
+    if (!s || !s.updateAvailable) {
+      lastSyncErrorLogged = "";
+      return false;
+    }
+    // A sync helper is already running.
+    if (fs.existsSync(SYNC_CLAIM_PATH)) return true;
+    if (now - lastSyncTriggerAt >= 60000) {
+      lastSyncTriggerAt = now;
+      log(`official Codex update detected (${s.official?.packageVersion || s.official?.appVersion || "new version"}); launching auto-sync`);
+      try {
+        const child = spawn(process.execPath, [SYNC, "--run"], {
+          detached: true,
+          stdio: "ignore",
+          windowsHide: true,
+        });
+        child.unref();
+      } catch (err) {
+        log(`failed to launch auto-sync: ${String(err?.message || err)}`);
+      }
+    }
+    return true;
+  } catch (err) {
+    const msg = String(err?.message || err);
+    if (msg !== lastSyncErrorLogged) {
+      lastSyncErrorLogged = msg;
+      log(`auto-sync status check failed: ${msg}`);
+    }
+    return false;
+  }
+}
 
 function tick() {
   try {
@@ -135,6 +186,13 @@ function tick() {
       return;
     }
     lastDisabledLogged = false;
+
+    // A Microsoft Store update replaces the official WindowsApps package.
+    // Bring the latest official app into our patched copy, then patch it and
+    // switch to it. This runs before the "already patched" early return below
+    // because the old patched copy can still be patched while stale.
+    const nowForSync = Date.now();
+    if (maybeSyncOfficialUpdate(nowForSync)) return;
 
     const status = readPatcherStatus();
     if (status.patched) {

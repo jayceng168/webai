@@ -11,7 +11,7 @@ import readline from "node:readline";
 import { spawn as spawnChild, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-export const SERVER_INFO = { name: "codex-multi-call", version: "0.1.21" };
+export const SERVER_INFO = { name: "codex-multi-call", version: "0.1.22" };
 
 const MAX_ATTEMPTS = 32;
 const DEFAULT_TIMEOUT_MS = 180000;

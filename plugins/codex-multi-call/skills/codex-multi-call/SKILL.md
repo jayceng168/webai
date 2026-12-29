@@ -64,9 +64,12 @@ After a Codex Desktop update a per-login startup watcher
 (`scripts/auto-heal-watcher.mjs`, registered by
 `scripts/install-auto-heal-watcher.ps1`) detects the overwritten patch as soon
 as Codex starts and reapplies it without waiting for a conversation to open.
-The MCP server also checks the bridge at start as a fallback. The helper
-restarts Codex Desktop once through WMI so it survives stopping Codex Desktop;
-state/log in
+For a Microsoft Store update of the official app, the same watcher also syncs
+the new official version into the patched copy, repatches it, and restarts the
+patched client once idle (`scripts/sync-codex-desktop.mjs`; logs in
+`auto-sync.log`). The MCP server also checks the bridge at start as a fallback.
+The helper restarts Codex Desktop once through WMI so it survives stopping
+Codex Desktop; state/log in
 `%USERPROFILE%\.codex\codex-multi-call-bridge\auto-heal-state.json` /
 `auto-heal.log`). No manual script run is needed. If the bridge is still
 missing, follow-up turns fall back to a separate `codex exec resume` and the

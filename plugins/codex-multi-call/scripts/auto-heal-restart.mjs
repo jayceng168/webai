@@ -60,7 +60,7 @@ function powershell(command) {
 function chatGptCount() {
   // Count only this app's ChatGPT.exe. The official Store client is also named
   // ChatGPT.exe and must never be stopped or waited on by this helper.
-  const r = powershell(`@(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath -ieq ${psQuote(APP_EXE)} } | Measure-Object).Count`);
+  const r = powershell(`@(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath -ieq ${psQuote(APP_EXE)} }).Count`);
   const n = Number(String(r.stdout || "").trim());
   return Number.isFinite(n) ? n : 0;
 }

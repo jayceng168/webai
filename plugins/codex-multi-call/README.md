@@ -267,6 +267,30 @@ Version 0.1.18 adds a tiny per-login watcher that runs independently of Codex:
   immediately. The MCP-side `autoHealDesktopBridge()` remains as a fallback for
   installations where the watcher has not been registered.
 
+### Automatic sync of official Store updates (0.1.22)
+
+Microsoft Store updates replace the official `OpenAI.Codex` package under
+`C:\Program Files\WindowsApps` — not the patched copy. The login watcher
+checks the highest installed `OpenAI.Codex` package every 15 seconds and
+compares its `resources/owl-app.ini` `AppVersion` and package version with
+`%USERPROFILE%\.codex\codex-multi-call-bridge\patch-state.json`.
+
+When a newer official version appears, it launches
+`scripts/sync-codex-desktop.mjs --run`, which:
+
+- waits while any `thread_turns` row is `inProgress` with a thread updated in
+  the last 2 minutes (active work is never interrupted);
+- stops only the patched `D:\CodexDesktop-Patched\app\ChatGPT.exe`;
+- copies the official app into `app.next` with `robocopy`, runs
+  `patch-codex-desktop.mjs --app app.next`, verifies the patch, swaps it into
+  place, keeps the previous copy in `app.previous`, updates `patch-state.json`,
+  and restarts the patched client if it was running;
+- never modifies or stops the official Store package.
+
+State is in `auto-sync-state.json`; details in `auto-sync.log`. If the patcher
+cannot handle a future host layout it fails closed and leaves the previous
+patched copy running.
+
 ### Multiple Codex clients (official Store app + patched third-party copy)
 
 Both clients are named `ChatGPT.exe` and share `%USERPROFILE%\.codex`, but they are separate processes.
@@ -317,6 +341,7 @@ It reads `%USERPROFILE%\.codex\config.toml` → top-level `model_provider` →
 - `bridge/preload.cjs` — the preload installed into Codex Desktop's app-server host
 - `scripts/patch-codex-desktop.mjs` — installs/checks the Desktop app-server bridge; rerun after a Codex Desktop update
 - `scripts/auto-heal-restart.mjs` — detached helper that stops Desktop, reruns the patcher, and relaunches Desktop after an update
+- `scripts/sync-codex-desktop.mjs` — syncs a newer official Store Codex Desktop into the patched copy, re-patches it, and restarts the patched client when idle
 - `test/smoke.mjs` — end-to-end stdio + gateway smoke test
 - `test/subagent-smoke.mjs` — subagent-like worker lifecycle smoke test
 
