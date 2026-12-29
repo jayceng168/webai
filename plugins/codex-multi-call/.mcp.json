@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "codex_multi_call": {
+      "title": "Codex Multi-Call",
+      "description": "Parallel direct model calls through the current Codex provider gateway (no subagents).",
+      "cwd": ".",
+      "command": "node",
+      "args": [
+        "./mcp/server.mjs"
+      ],
+      "startup_timeout_sec": 20,
+      "tool_timeout_sec": 900
+    }
+  }
+}
