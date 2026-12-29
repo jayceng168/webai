@@ -18,10 +18,10 @@ or asks for a subagent-like worker, use the `subagent_*` worker tools — NOT
    with `subagent_switch({enabled: true|false})`.
 2. Call `subagent_spawn({message, cwd, name?, agent_type?})`.
    Pass the absolute working directory. It returns `{agent_id, nickname, ...}`
-   immediately. Do NOT pass `model` or `reasoning_effort`: the worker ALWAYS
-   inherits the current Codex session's model and reasoning effort (values
-   supplied in those fields are ignored). `name` gives a unique nickname
-   usable as a target.
+   immediately. By default the worker inherits the current Codex session's
+   model and reasoning effort — omit `model` and `reasoning_effort`. Pass
+   either one only when the user explicitly asks for a different model or
+   effort. `name` gives a unique nickname usable as a target.
 3. Call `subagent_wait({targets: [agent_id or name], timeout_ms: 120000})` —
    wait for a terminal status; `{completed: "..."}` is the worker's answer.
 4. Optionally `subagent_send_input(...)` then `subagent_wait` again;

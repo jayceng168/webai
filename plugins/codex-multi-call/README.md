@@ -89,8 +89,9 @@ still be listed and addressed after the MCP server or Codex restarts.
 - `subagent_close({target})` → `{previous_status}`: kill if running, then
   mark shutdown.
 - `subagent_list_models()` → informational list of gateway model ids.
-  `subagent_spawn` always inherits the current session's model; do not pass
-  `model` or `reasoning_effort` to it.
+  `subagent_spawn` inherits the current session's model by default. Optional
+  `model` / `reasoning_effort` arguments override it when the user explicitly
+  asks for a different model or effort.
 - `subagent_list()` → `{count, workers}`: this server's workers with their
   `agent_id`, `nickname`, current status, model and reasoning effort.
 - Old workers after a restart: `subagent_wait` / `subagent_send_input` accept
@@ -116,17 +117,19 @@ uses the same Codex config/auth as your Codex CLI. There is no shared
 conversation state; send a message again with `subagent_send_input` to
 continue.
 
-`subagent_spawn` ALWAYS follows the current Codex session model and reasoning
-effort when it can detect them. It reads the newest
+By default `subagent_spawn` follows the current Codex session model and
+reasoning effort. It reads the newest
 `%USERPROFILE%\.codex\sessions\**\*.jsonl` file whose `session_meta.cwd`
 matches the worker `cwd` and takes the last `turn_context.payload.model` and
 `turn_context.payload.effort` (for example `gpt-x-0-5-magpie/gpt-6.3-astra` /
-`persistent`). Do NOT pass `model` or `reasoning_effort`: the calling model may
-copy an old fallback value into those arguments, so they are ignored whenever
-a current session is detected. They are only fallbacks if detection fails.
-`modelSource` is normally `session`; `reasoningEffortSource` is normally
-`session` (fallbacks: `env` | `argument` | `config` | `default`; final fallback
-model `auto/gpt-6.3-astra`).
+`persistent`). Omit `model` and `reasoning_effort` to get this default. You can
+explicitly override either one for a particular worker: pass `model` and/or
+`reasoning_effort` only when the user explicitly asks for a different model or
+effort. `modelSource` is `session` for the default, or `argument` when you
+passed an override (fallbacks: `env` | `config` | `default`; final fallback
+model `auto/gpt-6.3-astra`). An explicit override sticks to that worker on
+later `subagent_send_input` calls; passing `model` / `reasoning_effort` there
+changes the override for that and later turns.
 
 ### Native subagent-window visibility
 
