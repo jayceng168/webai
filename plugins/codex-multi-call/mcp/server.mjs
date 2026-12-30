@@ -11,7 +11,7 @@ import readline from "node:readline";
 import { spawn as spawnChild, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-export const SERVER_INFO = { name: "codex-multi-call", version: "0.1.22" };
+export const SERVER_INFO = { name: "codex-multi-call", version: "0.1.23" };
 
 const MAX_ATTEMPTS = 32;
 const DEFAULT_TIMEOUT_MS = 180000;
@@ -1046,7 +1046,7 @@ function launchSubagentTurn(state, message, isResume = false) {
   });
 }
 
-export function runSubagentSpawn(args) {
+export async function runSubagentSpawn(args) {
   assertSubagentModeOn();
   if (!args || typeof args !== "object") throw new Error("arguments object required");
   if (typeof args.message !== "string" || !args.message.trim()) throw new Error("message (non-empty string) is required");
@@ -1113,8 +1113,33 @@ export function runSubagentSpawn(args) {
   };
   subagentRuns.set(id, state);
   saveSubagentRegistry();
-  launchSubagentTurn(state, message, false);
-  return { agent_id: id, nickname: state.nickname, status: state.status, cwd, model, modelSource, reasoningEffort, reasoningEffortSource };
+  let transport = "codex-exec";
+  try {
+    if (await isDesktopBridgeAvailable(2000)) {
+      await startDesktopBridgeSpawn(state, message);
+      transport = "desktop-app-server-bridge";
+    } else {
+      launchSubagentTurn(state, message, false);
+    }
+  } catch (err) {
+    state.status = "errored";
+    state.error = String(err?.message || err);
+    state.endedAt = Date.now();
+    saveSubagentRegistry();
+    throw err;
+  }
+  return {
+    agent_id: id,
+    nickname: state.nickname,
+    status: state.status,
+    cwd,
+    model,
+    modelSource,
+    reasoningEffort,
+    reasoningEffortSource,
+    thread_id: state.threadId || null,
+    transport,
+  };
 }
 
 export async function runSubagentWait(args) {
@@ -1698,6 +1723,86 @@ async function startDesktopBridgeTurn(state, message) {
   return turn;
 }
 
+async function startDesktopBridgeSpawn(state, message) {
+  // A new worker must be created by the same Desktop app-server that owns the
+  // UI's writer lock.  Spawning it through a separate `codex exec` process
+  // makes the worker tab show "open in another app" while that process runs,
+  // so thread/start + turn/start is the primary path whenever the bridge is
+  // available.  The legacy codex-exec spawn remains only as a fallback.
+  const started = await desktopBridgeRequest("thread/start", {
+    cwd: state.cwd,
+    model: state.model || undefined,
+    approvalPolicy: "never",
+    sandbox: "danger-full-access",
+    threadSource: "subagent",
+  }, 30000);
+  const thread = started && started.thread;
+  if (!thread || !thread.id) throw new Error("desktop bridge thread/start returned no thread");
+  state.threadId = thread.id;
+  state.threadPath = thread.path || null;
+  state.bridgeTransport = true;
+  state.lastPrompt = message;
+
+  // thread/start may reply before the new session file is flushed.  Retry
+  // briefly so the native subagent metadata (source, nickname, parent edge)
+  // is in place before the UI discovers this thread from the injected item.
+  let nativeReady = false;
+  let nativeErr = null;
+  for (let i = 0; i < 40; i++) {
+    try {
+      if (setNativeSubagentState(state, "open")) {
+        nativeReady = true;
+        state.nativeMetaSynced = true;
+        state.nativeMetaError = null;
+        break;
+      }
+    } catch (err) {
+      nativeErr = String(err?.message || err);
+    }
+    await sleep(100);
+  }
+  if (!nativeReady) state.nativeMetaError = nativeErr || "native subagent metadata was not written for the new thread";
+
+  try {
+    if (injectCollabAgentToolCall(state)) {
+      state.collabItemInjected = true;
+      state.collabItemError = null;
+    }
+  } catch (err) {
+    state.collabItemError = String(err?.message || err);
+  }
+
+  let startedTurn;
+  try {
+    startedTurn = await desktopBridgeRequest("turn/start", {
+      threadId: state.threadId,
+      input: [{ type: "text", text: message }],
+      model: state.model || undefined,
+      effort: state.reasoningEffort || undefined,
+      cwd: state.cwd || undefined,
+    }, 30000);
+  } catch (err) {
+    throw new Error("desktop bridge turn/start failed after thread/start: " + String(err?.message || err));
+  }
+  const turn = startedTurn && startedTurn.turn;
+  if (!turn || !turn.id) throw new Error("desktop bridge turn/start returned no turn");
+  state.status = "running";
+  state.turnStarted = true;
+  state.startedAt = Date.now();
+  state.endedAt = null;
+  state.finalText = null;
+  state.commentary = [];
+  state.usage = null;
+  state.error = null;
+  state.lastError = null;
+  state.exitCode = null;
+  state.activeTurnId = turn.id;
+  saveSubagentRegistry();
+  void notifyDesktopBridgeThreadStatus(state, { type: "active", activeFlags: [] });
+  pollDesktopBridgeTurn(state, turn.id);
+  return turn;
+}
+
 export async function runSubagentSendInput(args) {
   if (!args || typeof args.target !== "string") throw new Error("target is required");
   const state = findSubagentByTarget(args.target);
@@ -1903,7 +2008,7 @@ export const TOOLS = [
   },
   {
     name: "subagent_spawn",
-    description: "Spawn a subagent-like worker in a separate Codex CLI session (codex exec) — NOT a built-in multi_agent subagent. Returns immediately with {agent_id, nickname, status, cwd, model, modelSource, reasoningEffort, reasoningEffortSource}. The worker runs asynchronously: use subagent_wait to get its final answer, subagent_send_input to continue the same worker session, subagent_close to stop it. By default the worker inherits the current Codex session's model and reasoning effort (detected from the session log for this cwd): omit model and reasoning_effort for that default. Pass model and/or reasoning_effort ONLY when the user explicitly asked for a different model or effort. Pass name to give the worker a unique nickname; its nickname can be used in place of agent_id as a target in subagent_wait, subagent_send_input and subagent_close. A fresh worker has its own context; pass context explicitly with fork_context=true. Always pass the absolute cwd of the project you are working in. Check subagent_switch first: if enabled=false, use Codex's built-in subagent tools normally instead. IMPORTANT: while subagent-like mode is enabled, NEVER use ChatGPT App Tools / codex_app.send_message_to_thread (or any official send_message_to_thread) to continue an existing worker — that bypasses this plugin, consumes the ChatGPT account quota and uses its own model. Use subagent_list / subagent_wait / subagent_send_input with the old threadId, nickname or agent_id; the plugin adopts old workers and re-pins them to the current session's model.",
+    description: "Spawn a subagent-like worker through Codex Desktop's own app-server bridge when available (same writer as official subagents), falling back to a separate Codex CLI session only when the bridge is unavailable — NOT a built-in multi_agent subagent. Returns immediately with {agent_id, nickname, status, cwd, model, modelSource, reasoningEffort, reasoningEffortSource}. The worker runs asynchronously: use subagent_wait to get its final answer, subagent_send_input to continue the same worker session, subagent_close to stop it. By default the worker inherits the current Codex session's model and reasoning effort (detected from the session log for this cwd): omit model and reasoning_effort for that default. Pass model and/or reasoning_effort ONLY when the user explicitly asked for a different model or effort. Pass name to give the worker a unique nickname; its nickname can be used in place of agent_id as a target in subagent_wait, subagent_send_input and subagent_close. A fresh worker has its own context; pass context explicitly with fork_context=true. Always pass the absolute cwd of the project you are working in. Check subagent_switch first: if enabled=false, use Codex's built-in subagent tools normally instead. IMPORTANT: while subagent-like mode is enabled, NEVER use ChatGPT App Tools / codex_app.send_message_to_thread (or any official send_message_to_thread) to continue an existing worker — that bypasses this plugin, consumes the ChatGPT account quota and uses its own model. Use subagent_list / subagent_wait / subagent_send_input with the old threadId, nickname or agent_id; the plugin adopts old workers and re-pins them to the current session's model.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1994,7 +2099,7 @@ async function handleMessage(msg) {
   if (method === "initialize") {
     const version = msg.params?.protocolVersion || "2025-06-18";
     if (isNotification) return;
-        return rpcResult(id, { protocolVersion: version, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: "DEFAULT: when the user mentions codex-multi-call or 调用看看有没有响应 or asks for a subagent-like worker, call subagent_switch first, then subagent_spawn → subagent_wait (subagent-like worker in the native subagent window); do NOT call multi_model_call for this. multi_model_call is only for an explicit multi-model comparison / several independent samples. Use subagent_list_models for model ids and subagent_list for this server's workers. Before using subagent_* tools, call subagent_switch with no arguments: enabled=true means use this subagent-like mode; enabled=false means use Codex's built-in official subagent tools normally and do not call subagent_* worker tools. When calling subagent_spawn, omit model and reasoning_effort to inherit the current session's model and reasoning effort; pass them only when the user explicitly asks for a different model or effort. The worker registry persists across MCP-server and Codex restarts: call subagent_list first, and to continue an existing worker after a restart pass its old agent_id, nickname or threadId to subagent_wait/subagent_send_input — old subagent threads are adopted automatically and re-pinned to this session's model and reasoning effort. IMPORTANT: while subagent-like mode is enabled, NEVER use ChatGPT App Tools / codex_app.send_message_to_thread (or any official send_message_to_thread / read_thread-based workaround) to continue or poll workers: that bypasses this plugin, consumes the ChatGPT account quota and uses its own model instead of the session model. Use only codex_multi_call subagent_* tools for subagent-like workers. subagent_send_input automatically uses Codex Desktop's own app-server through the installed codex-multi-call bridge when available (same writer as official subagents, so no THREAD_BUSY). If the bridge is not installed it falls back to codex exec resume and may return THREAD_BUSY; in that case stop, ask the user to close the worker tab and fully quit and restart Codex Desktop, then retry. After a Codex Desktop update the user may need to rerun the plugin's scripts/patch-codex-desktop.mjs. If subagent_send_input returns THREAD_BUSY (a Codex single-writer lock is held by another process, usually because this worker's tab is open or the thread is loaded in Codex Desktop), STOP: tell the user to close that worker tab and FULLY quit and restart Codex Desktop, then retry subagent_send_input. Do NOT use codex_app.send_message_to_thread, do NOT spawn a duplicate worker, and do NOT take over that worker's task in the main thread." });
+        return rpcResult(id, { protocolVersion: version, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: "DEFAULT: when the user mentions codex-multi-call or 调用看看有没有响应 or asks for a subagent-like worker, call subagent_switch first, then subagent_spawn → subagent_wait (subagent-like worker in the native subagent window); do NOT call multi_model_call for this. multi_model_call is only for an explicit multi-model comparison / several independent samples. Use subagent_list_models for model ids and subagent_list for this server's workers. Before using subagent_* tools, call subagent_switch with no arguments: enabled=true means use this subagent-like mode; enabled=false means use Codex's built-in official subagent tools normally and do not call subagent_* worker tools. When calling subagent_spawn, omit model and reasoning_effort to inherit the current session's model and reasoning effort; pass them only when the user explicitly asks for a different model or effort. The worker registry persists across MCP-server and Codex restarts: call subagent_list first, and to continue an existing worker after a restart pass its old agent_id, nickname or threadId to subagent_wait/subagent_send_input — old subagent threads are adopted automatically and re-pinned to this session's model and reasoning effort. IMPORTANT: while subagent-like mode is enabled, NEVER use ChatGPT App Tools / codex_app.send_message_to_thread (or any official send_message_to_thread / read_thread-based workaround) to continue or poll workers: that bypasses this plugin, consumes the ChatGPT account quota and uses its own model instead of the session model. Use only codex_multi_call subagent_* tools for subagent-like workers. subagent_spawn and subagent_send_input automatically use Codex Desktop's own app-server through the installed codex-multi-call bridge when available (same writer as official subagents; new workers use thread/start + turn/start, so there is no writer-lock conflict or THREAD_BUSY). If the bridge is not installed it falls back to codex exec / codex exec resume and may return THREAD_BUSY; in that case stop, ask the user to close the worker tab and fully quit and restart Codex Desktop, then retry. After a Codex Desktop update the user may need to rerun the plugin's scripts/patch-codex-desktop.mjs. If subagent_send_input returns THREAD_BUSY (a Codex single-writer lock is held by another process, usually because this worker's tab is open or the thread is loaded in Codex Desktop), STOP: tell the user to close that worker tab and FULLY quit and restart Codex Desktop, then retry subagent_send_input. Do NOT use codex_app.send_message_to_thread, do NOT spawn a duplicate worker, and do NOT take over that worker's task in the main thread." });
   }
   if (method === "notifications/initialized" || method === "initialized") return;
   if (method === "ping") { if (!isNotification) rpcResult(id, {}); return; }
@@ -2013,7 +2118,7 @@ async function handleMessage(msg) {
         return rpcResult(id, { content: [{ type: "text", text: JSON.stringify(out) }], isError: false });
       }
       if (name === "subagent_spawn") {
-        const out = runSubagentSpawn(args);
+        const out = await runSubagentSpawn(args);
         return rpcResult(id, { content: [{ type: "text", text: JSON.stringify(out) }], isError: false });
       }
       if (name === "subagent_wait") {

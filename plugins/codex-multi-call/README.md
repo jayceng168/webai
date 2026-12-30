@@ -58,9 +58,11 @@ Examples:
 ## Subagent-like worker sessions (not built-in subagents)
 
 These tools give the same call shape as Codex's built-in subagent tools without
-using `multi_agent_v1__spawn_agent` or any Codex subagent machinery. Each worker
-is an ordinary, separate Codex CLI session started with `codex exec` (with
-`--disable multi_agent`). A lightweight worker registry is persisted to
+using `multi_agent_v1__spawn_agent` or any Codex subagent machinery. With the Desktop app-server bridge installed (the normal setup), a new worker is created
+inside Codex Desktop's own app-server via `thread/start` + `turn/start`, so it
+uses the same writer as the UI and its tab can be opened immediately. Only when
+the bridge is unavailable does it fall back to a separate `codex exec` session
+(with `--disable multi_agent`). A lightweight worker registry is persisted to
 `%USERPROFILE%\.codex\codex-multi-call-workers.json` so existing workers can
 still be listed and addressed after the MCP server or Codex restarts.
 
@@ -141,8 +143,9 @@ metadata as Codex's built-in subagents: the worker's session file gets
 The worker therefore appears in the native subagent window / subagent picker
 (the `subAgentThreadSpawn` source kind) under its nickname, and its
 `thread_spawn_edges` status is open while a turn runs and closed when it exits.
-This is metadata only: the worker remains a separate `codex exec` session, not
-a built-in multi_agent subagent.
+This is metadata only: the worker remains a separate worker thread, not a
+built-in multi_agent subagent. With the bridge it is owned by the Desktop
+app-server; only the fallback path is a separate `codex exec` process.
 
 On `thread.started`, codex-multi-call also inserts a normalized
 `collabAgentToolCall` item (`tool: "spawnAgent"`, `receiverThreadIds:
@@ -154,7 +157,7 @@ to that item by calling `thread/list(sourceKinds: ["subAgentThreadSpawn"],
 ancestorThreadId)`, so the new worker appears in the native subagent list and
 window **immediately, without switching threads or restarting Codex**.
 
-While a `codex exec` worker runs, the plugin also forwards
+While a worker runs, the plugin also forwards
 `thread/status/changed` notifications (`active` with empty `activeFlags` when
 the turn starts, `idle` when it completes or exits). The native subagent list
 therefore shows the same working indicator (for example 运行中) as a built-in
@@ -178,18 +181,19 @@ Codex CLI sessions are launched with
 Codex Desktop traffic. This is an internal Codex environment variable; it may
 stop working if Codex or the relay changes.
 
-### Desktop app-server bridge (lock-safe follow-ups)
+### Desktop app-server bridge (lock-safe spawn and follow-ups)
 
 Codex Desktop owns its own `codex app-server` child over stdio.
 `scripts/patch-codex-desktop.mjs` adds a tiny preload to
 `resources/app.asar` (`.vite/build/app-server-host.js`) and updates the asar
 integrity/header hashes (including the header sha256 embedded in
 `ChatGPT.exe`) so that host also serves the local named pipe
-`\\.\pipe\codex-multi-call-bridge-v1`. The MCP server then sends
-`thread/resume` + `turn/start` through that pipe to the same app-server that
-owns the Desktop threads, and polls `thread/turns/list`. No second
-app-server or `codex exec resume` process is started, so there is no
-per-thread writer-lock conflict.
+`\\.\pipe\codex-multi-call-bridge-v1`. The MCP server then creates a new worker with `thread/start` + `turn/start` and
+continues it with `thread/resume` + `turn/start` through that pipe to the same
+app-server that owns the Desktop threads, and polls `thread/turns/list`. No
+second app-server or `codex exec` process is started on the bridge path, so
+there is no per-thread writer-lock conflict and opening the worker tab never
+shows “已在另一个应用中打开”.
 
 Before resuming through the bridge the worker's session header is temporarily
 marked as an ordinary `exec` session (the relay rejects resumed sessions

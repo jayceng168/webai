@@ -18,8 +18,11 @@ or asks for a subagent-like worker, use the `subagent_*` worker tools — NOT
    with `subagent_switch({enabled: true|false})`.
 2. Call `subagent_spawn({message, cwd, name?, agent_type?})`.
    Pass the absolute working directory. It returns `{agent_id, nickname, ...}`
-   immediately. By default the worker inherits the current Codex session's
-   model and reasoning effort — omit `model` and `reasoning_effort`. Pass
+   immediately. With the Desktop app-server bridge installed, this also creates
+   the thread inside Desktop's own app-server (`thread/start` + `turn/start`),
+   so opening its tab never conflicts with a separate writer. By default the
+   worker inherits the current Codex session's model and reasoning effort —
+   omit `model` and `reasoning_effort`. Pass
    either one only when the user explicitly asks for a different model or
    effort. `name` gives a unique nickname usable as a target.
 3. Call `subagent_wait({targets: [agent_id or name], timeout_ms: 120000})` —
@@ -58,8 +61,10 @@ Codex renderer — the worker appears in the native subagent list without a
 restart and shows its working state while running. This requires the bridge
 installed by `scripts/patch-codex-desktop.mjs` / auto-heal.
 
-Desktop bridge: `subagent_send_input` prefers the Codex Desktop app-server
-bridge installed by `scripts/patch-codex-desktop.mjs` (`--status` checks it).
+Desktop bridge: both `subagent_spawn` and `subagent_send_input` prefer the Codex
+Desktop app-server bridge installed by `scripts/patch-codex-desktop.mjs`
+(`--status` checks it); only when the bridge is missing do they fall back to a
+separate `codex exec` / `codex exec resume` process.
 After a Codex Desktop update a per-login startup watcher
 (`scripts/auto-heal-watcher.mjs`, registered by
 `scripts/install-auto-heal-watcher.ps1`) detects the overwritten patch as soon

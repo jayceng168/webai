@@ -1,6 +1,6 @@
 {
   "name": "codex-multi-call",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "description": "Subagent-like worker sessions in the native subagent window (default for codex-multi-call), plus parallel direct model calls. Workers appear live without restarting Codex, show their working status in the native subagent list, inherit the session model and reasoning effort by default (explicit model/reasoning_effort overrides allowed), keep persistent names/threads across restarts, and use a self-healing Codex Desktop app-server bridge for follow-up turns (auto-repatched after Codex updates). Multi-client safe: the official Store client can run alongside the patched third-party client without being stopped or restarted. Also auto-syncs new official Microsoft Store Codex Desktop releases into the patched copy, re-applies the bridge patch, and restarts the patched client when idle.",
   "author": {
     "name": "Local Codex plugin"
